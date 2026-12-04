@@ -68,7 +68,7 @@ export default function Index() {
           </Button>
           <Button 
             variant="outline"
-            onClick={() => window.open('https://www.asetechnologies.in/contact-us/', '_blank')}
+            onClick={() => window.open('https://www.asetechnologies.in/contact.html', '_blank')}
           >
             Contact Us
           </Button>
