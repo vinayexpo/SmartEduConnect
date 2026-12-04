@@ -1,0 +1,69 @@
+name: Deploy frontend to Lightsail
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "bun.lock"
+      - "vite.config.ts"
+      - ".github/workflows/deploy-lightsail.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install --no-package-lock
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Configure SSH
+        shell: bash
+        env:
+          LIGHTSAIL_SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          LIGHTSAIL_KNOWN_HOSTS: ${{ vars.LIGHTSAIL_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${LIGHTSAIL_SSH_KEY:?Set the LIGHTSAIL_SSH_KEY repository secret}"
+          : "${LIGHTSAIL_KNOWN_HOSTS:?Set the LIGHTSAIL_KNOWN_HOSTS repository variable}"
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$LIGHTSAIL_SSH_KEY" > "$HOME/.ssh/lightsail"
+          chmod 600 "$HOME/.ssh/lightsail"
+          printf '%s\n' "$LIGHTSAIL_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+
+      - name: Deploy built frontend
+        shell: bash
+        env:
+          LIGHTSAIL_HOST: ${{ vars.LIGHTSAIL_HOST }}
+          LIGHTSAIL_USER: ${{ vars.LIGHTSAIL_USER }}
+          LIGHTSAIL_DEPLOY_PATH: ${{ vars.LIGHTSAIL_DEPLOY_PATH }}
+        run: |
+          set -euo pipefail
+          : "${LIGHTSAIL_HOST:?Set the LIGHTSAIL_HOST repository variable}"
+          : "${LIGHTSAIL_USER:?Set the LIGHTSAIL_USER repository variable}"
+          : "${LIGHTSAIL_DEPLOY_PATH:?Set the LIGHTSAIL_DEPLOY_PATH repository variable}"
+          [[ "$LIGHTSAIL_DEPLOY_PATH" == /* && "$LIGHTSAIL_DEPLOY_PATH" != "/" ]]
+          ssh_options="-i $HOME/.ssh/lightsail -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes"
+          rsync --archive --compress --delete \
+            -e "ssh $ssh_options" \
+            dist/ \
+            "${LIGHTSAIL_USER}@${LIGHTSAIL_HOST}:${LIGHTSAIL_DEPLOY_PATH%/}/"

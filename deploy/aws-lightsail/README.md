@@ -7,6 +7,15 @@ This project is safest on Lightsail with split origins:
 
 The backend API currently uses root paths like `/auth`, `/gallery`, `/fees`, so putting frontend and backend on the same hostname will create route collisions with the SPA.
 
+## GitHub Actions frontend deploy
+
+`.github/workflows/deploy-lightsail.yml` builds and deploys the frontend when frontend files are pushed to `main`, or when manually started from the Actions tab. Configure these repository Actions values:
+
+- Variables: `LIGHTSAIL_HOST`, `LIGHTSAIL_USER`, `LIGHTSAIL_DEPLOY_PATH`, and `LIGHTSAIL_KNOWN_HOSTS`
+- Secret: `LIGHTSAIL_SSH_KEY`
+
+For the current `smarteduconnect.in` Lightsail site, the verified values are host `smarteduconnect.in`, user `ec2-user`, and web root `/var/www/arka_school_webapp/dist`. `LIGHTSAIL_KNOWN_HOSTS` must contain the verified ED25519 host-key entry for the instance. The SSH user must be able to write to the configured web root.
+
 ## 1. Frontend server
 
 Optional server bootstrap:
@@ -22,7 +31,7 @@ npm install
 npm run build
 ```
 
-Deploy the `dist/` folder to `/var/www/smarteduconnect-frontend/dist`.
+Deploy the `dist/` folder to the document root configured in Nginx. The sample config uses `/var/www/smarteduconnect-frontend/dist`; the current `smarteduconnect.in` site uses `/var/www/arka_school_webapp/dist`.
 
 Use the sample config:
 
