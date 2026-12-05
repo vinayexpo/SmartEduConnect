@@ -16,6 +16,8 @@ The backend API currently uses root paths like `/auth`, `/gallery`, `/fees`, so 
 
 For the current `smarteduconnect.in` Lightsail site, the verified values are host `smarteduconnect.in`, user `ec2-user`, and web root `/var/www/arka_school_webapp/dist`. `LIGHTSAIL_KNOWN_HOSTS` must contain the verified ED25519 host-key entry for the instance. The SSH user must be able to write to the configured web root.
 
+The workflow also installs `smarteduconnect-nginx.conf` with a rollback if Nginx validation or reload fails. It keeps SPA navigations on the frontend and forwards JSON API requests to the existing Laravel HTTPS listener on port `8443`. Frontend API requests must send `Accept: application/json`.
+
 ## 1. Frontend server
 
 Optional server bootstrap:

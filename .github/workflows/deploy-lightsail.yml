@@ -11,6 +11,7 @@ on:
       - "package.json"
       - "bun.lock"
       - "vite.config.ts"
+      - "deploy/aws-lightsail/smarteduconnect-nginx.conf"
       - ".github/workflows/deploy-lightsail.yml"
   workflow_dispatch:
 
@@ -63,6 +64,31 @@ jobs:
           : "${LIGHTSAIL_DEPLOY_PATH:?Set the LIGHTSAIL_DEPLOY_PATH repository variable}"
           [[ "$LIGHTSAIL_DEPLOY_PATH" == /* && "$LIGHTSAIL_DEPLOY_PATH" != "/" ]]
           ssh_options="-i $HOME/.ssh/lightsail -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes"
+
+          rsync --archive \
+            -e "ssh $ssh_options" \
+            deploy/aws-lightsail/smarteduconnect-nginx.conf \
+            "${LIGHTSAIL_USER}@${LIGHTSAIL_HOST}:/tmp/smarteduconnect-nginx.conf"
+
+          ssh $ssh_options "${LIGHTSAIL_USER}@${LIGHTSAIL_HOST}" '
+            set -eu
+            config=/etc/nginx/conf.d/smarteduconnect.conf
+            backup=/etc/nginx/conf.d/smarteduconnect.conf.backup
+            sudo cp "$config" "$backup"
+            sudo install -m 0644 /tmp/smarteduconnect-nginx.conf "$config"
+            if ! sudo nginx -t; then
+              sudo mv "$backup" "$config"
+              exit 1
+            fi
+            if ! sudo systemctl reload nginx; then
+              sudo mv "$backup" "$config"
+              sudo nginx -t
+              sudo systemctl reload nginx
+              exit 1
+            fi
+            sudo rm "$backup"
+          '
+
           rsync --archive --compress --delete \
             -e "ssh $ssh_options" \
             dist/ \

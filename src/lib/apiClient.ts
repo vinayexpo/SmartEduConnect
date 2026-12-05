@@ -81,6 +81,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getStoredToken();
 
   const headers: HeadersInit = {
+    Accept: 'application/json',
     ...(init.headers || {}),
   };
 
